@@ -100,6 +100,34 @@ function Section({ id, label, children }: { id: string; label: string; children:
   );
 }
 
+// Phones and tablets have a mail app wired to mailto:. Desktop browsers
+// often don't, so there the address opens a Gmail compose tab instead.
+function isMobile() {
+  const ua = navigator.userAgent;
+  return (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) // iPadOS reports as a Mac
+  );
+}
+
+function MailLink({ children }: { children: ReactNode }) {
+  const mailto = `mailto:${profile.email}`;
+  const openCompose = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isMobile() || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(profile.email)}`;
+    // No "noopener" feature here: with it, window.open always returns null.
+    const tab = window.open(gmail, "_blank");
+    if (tab) tab.opener = null;
+    else window.location.href = mailto; // popup blocked: fall back to the mail app
+  };
+  return (
+    <a href={mailto} onClick={openCompose}>
+      {children}
+    </a>
+  );
+}
+
 function CopyEmail() {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -252,7 +280,7 @@ export default function App() {
         <Section id="contact" label="Contact">
           <p className="contact-lead">Email is the quickest way to reach me.</p>
           <p className="contact-mail">
-            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            <MailLink>{profile.email}</MailLink>
           </p>
           <div className="contact-row">
             <CopyEmail />
