@@ -56,6 +56,7 @@ export type Project = {
   body: string;
   result: string;
   stack: string[];
+  flow: { nodes: string[]; caption: string };
 };
 
 export const projects: Project[] = [
@@ -65,6 +66,10 @@ export const projects: Project[] = [
     body: "RCS templates have to be checked for spam and policy problems, and that was manual work. I built a pipeline that runs the checks with an LLM.",
     result: "Cut manual review effort",
     stack: ["LLM", "RCS"],
+    flow: {
+      nodes: ["Template", "LLM check", "Spam and policy", "Approved"],
+      caption: "Every template is screened by the LLM first, so people only review the ones it flags.",
+    },
   },
   {
     name: "Prepaid wallet and payments",
@@ -72,6 +77,10 @@ export const projects: Project[] = [
     body: "Billing for high-volume traffic. The wallet deducts balance in real time, sends low-balance alerts, and throttles sending based on usage. Payments go through Razorpay, reconciled by webhook, with automatic retries for failed payments.",
     result: "Real-time balance deduction",
     stack: ["Razorpay", "Webhooks"],
+    flow: {
+      nodes: ["Message", "Wallet", "Throttle", "Sent"],
+      caption: "Each message deducts balance in real time. Razorpay top-ups reconcile by webhook, and failed payments retry.",
+    },
   },
   {
     name: "Live delivery dashboards",
@@ -79,6 +88,10 @@ export const projects: Project[] = [
     body: "Dashboards that stream message delivery reports over WebSocket. The message pipelines behind them fall back and retry when something fails.",
     result: "Sub-second latency",
     stack: ["WebSocket"],
+    flow: {
+      nodes: ["Pipeline", "Retry or fallback", "WebSocket", "Dashboard"],
+      caption: "Delivery reports stream to the dashboard in under a second.",
+    },
   },
   {
     name: "Real-time face mask detector",
@@ -86,6 +99,10 @@ export const projects: Project[] = [
     body: "A CNN trained in TensorFlow on more than 10,000 labelled images, wired into a live OpenCV video feed to check people at the entrance of public places.",
     result: "95% accuracy, under 100 ms per frame",
     stack: ["Python", "TensorFlow", "OpenCV"],
+    flow: {
+      nodes: ["Camera", "OpenCV frame", "CNN", "Mask or not"],
+      caption: "Each video frame goes through the model in under 100 ms.",
+    },
   },
 ];
 

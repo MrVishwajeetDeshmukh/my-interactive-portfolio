@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Pipeline from "./Pipeline";
+import Stream from "./Stream";
+import { CountUp, Flow, Reveal, useInView } from "./Motion";
 import { certifications, education, facts, jobs, profile, projects, stack } from "./content";
 
 const nav = [
@@ -95,8 +97,57 @@ function Section({ id, label, children }: { id: string; label: string; children:
   return (
     <section id={id} className="section">
       <h2 className="section-label">{label}</h2>
-      <div className="section-body">{children}</div>
+      <Reveal className="section-body">{children}</Reveal>
     </section>
+  );
+}
+
+function Facts() {
+  const [ref, seen] = useInView<HTMLUListElement>(0.4);
+  return (
+    <ul ref={ref} className={`facts${seen ? " in" : ""}`}>
+      {facts.map((f) => (
+        <li key={f.label}>
+          <span className="facts-value">
+            <CountUp value={f.value} go={seen} />
+          </span>
+          <span className="facts-label">{f.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Project({ p, i }: { p: (typeof projects)[number]; i: number }) {
+  const [open, setOpen] = useState(i === 0);
+  const id = `flow-${i}`;
+  return (
+    <li className={`project${open ? " open" : ""}`}>
+      <span className="project-num">{String(i + 1).padStart(2, "0")}</span>
+      <div className="project-main">
+        <h3>{p.name}</h3>
+        <p className="project-context">{p.context}</p>
+        <p>{p.body}</p>
+      </div>
+      <div className="project-side">
+        <p className="project-result">{p.result}</p>
+        <p className="project-stack">{p.stack.join(" / ")}</p>
+      </div>
+      <div className="project-flow">
+        <button
+          type="button"
+          className="project-toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? "Hide how it works" : "How it works"}
+        </button>
+        <div id={id} hidden={!open}>
+          <Flow nodes={p.flow.nodes} caption={p.flow.caption} />
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -156,27 +207,22 @@ export default function App() {
 
       <main id="main">
         <section className="intro">
-          <p className="kicker">
-            {profile.role} · {profile.location}
-          </p>
-          <h1>
-            Vishwajeet
-            <br />
-            Deshmukh
-          </h1>
+          <Stream>
+            <p className="kicker">
+              {profile.role} · {profile.location}
+            </p>
+            <h1>
+              Vishwajeet
+              <br />
+              Deshmukh
+            </h1>
+          </Stream>
           <p className="lede">
             I've spent three years building backend systems in Go. At Jio Platforms I work on JioCX, an RCS
             messaging platform that handles millions of messages a day on GCP and Kubernetes. Lately I've been
             adding LLM-based automation to it.
           </p>
-          <ul className="facts">
-            {facts.map((f) => (
-              <li key={f.label}>
-                <span className="facts-value">{f.value}</span>
-                <span className="facts-label">{f.label}</span>
-              </li>
-            ))}
-          </ul>
+          <Facts />
         </section>
 
         <section className="demo" aria-labelledby="demo-title">
@@ -223,18 +269,7 @@ export default function App() {
         <Section id="projects" label="Projects">
           <ol className="projects">
             {projects.map((p, i) => (
-              <li key={p.name} className="project">
-                <span className="project-num">{String(i + 1).padStart(2, "0")}</span>
-                <div className="project-main">
-                  <h3>{p.name}</h3>
-                  <p className="project-context">{p.context}</p>
-                  <p>{p.body}</p>
-                </div>
-                <div className="project-side">
-                  <p className="project-result">{p.result}</p>
-                  <p className="project-stack">{p.stack.join(" / ")}</p>
-                </div>
-              </li>
+              <Project key={p.name} p={p} i={i} />
             ))}
           </ol>
         </Section>
