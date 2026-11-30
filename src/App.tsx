@@ -118,35 +118,25 @@ function Facts() {
   );
 }
 
-function Project({ p, i }: { p: (typeof projects)[number]; i: number }) {
-  const [open, setOpen] = useState(i === 0);
-  const id = `flow-${i}`;
+function ProjectCard({ p, i }: { p: (typeof projects)[number]; i: number }) {
   return (
-    <li className={`project${open ? " open" : ""}`}>
-      <span className="project-num">{String(i + 1).padStart(2, "0")}</span>
-      <div className="project-main">
+    <li className="card">
+      <div className="card-preview">
+        <Flow nodes={p.flow.nodes} caption={p.flow.caption} />
+      </div>
+      <div className="card-body">
+        <p className="card-meta">
+          {String(i + 1).padStart(2, "0")} · {p.context}
+        </p>
         <h3>{p.name}</h3>
-        <p className="project-context">{p.context}</p>
         <p>{p.body}</p>
+        <p className="card-result">{p.result}</p>
       </div>
-      <div className="project-side">
-        <p className="project-result">{p.result}</p>
-        <p className="project-stack">{p.stack.join(" / ")}</p>
-      </div>
-      <div className="project-flow">
-        <button
-          type="button"
-          className="project-toggle"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? "Hide how it works" : "How it works"}
-        </button>
-        <div id={id} hidden={!open}>
-          <Flow nodes={p.flow.nodes} caption={p.flow.caption} />
-        </div>
-      </div>
+      <ul className="card-stack" aria-label="Built with">
+        {p.stack.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
     </li>
   );
 }
@@ -208,9 +198,13 @@ export default function App() {
       <main id="main">
         <section className="intro">
           <Stream>
-            <p className="kicker">
-              {profile.role} · {profile.location}
-            </p>
+            <div className="who">
+              <img src={profile.avatar} alt="" width="48" height="48" className="who-photo" />
+              <p className="kicker">
+                {profile.role} at {profile.company} · {profile.location}
+              </p>
+              <p className="status">{profile.status}</p>
+            </div>
             <h1>
               Vishwajeet
               <br />
@@ -220,7 +214,7 @@ export default function App() {
           <p className="lede">
             I've spent three years building backend systems in Go. At Jio Platforms I work on JioCX, an RCS
             messaging platform that handles millions of messages a day on GCP and Kubernetes. Lately I've been
-            adding LLM-based automation to it.
+            adding <em>LLM-based automation</em> to it.
           </p>
           <Facts />
         </section>
@@ -267,9 +261,9 @@ export default function App() {
         </Section>
 
         <Section id="projects" label="Projects">
-          <ol className="projects">
+          <ol className="cards">
             {projects.map((p, i) => (
-              <Project key={p.name} p={p} i={i} />
+              <ProjectCard key={p.name} p={p} i={i} />
             ))}
           </ol>
         </Section>
