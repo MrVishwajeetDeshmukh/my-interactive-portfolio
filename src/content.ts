@@ -4,9 +4,6 @@
 export const profile = {
   name: "Vishwajeet Deshmukh",
   role: "Backend engineer",
-  company: "Jio Platforms",
-  status: "Open to backend roles",
-  avatar: "/avatar.jpg",
   location: "Navi Mumbai",
   email: "deshmukhv.vishwajeet@gmail.com",
   phone: "+91 87796 19155",

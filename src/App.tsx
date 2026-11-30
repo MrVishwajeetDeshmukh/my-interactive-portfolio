@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Pipeline from "./Pipeline";
 import Stream from "./Stream";
+import ThemePicker from "./ThemePicker";
 import { CountUp, Flow, Reveal, useInView } from "./Motion";
 import { certifications, education, facts, jobs, profile, projects, stack } from "./content";
 
@@ -10,32 +11,6 @@ const nav = [
   { href: "#stack", label: "Stack" },
   { href: "#contact", label: "Contact" },
 ];
-
-function currentTheme(): "light" | "dark" {
-  const set = document.documentElement.dataset.theme;
-  if (set === "light" || set === "dark") return set;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function ThemeButton() {
-  const [theme, setTheme] = useState<"light" | "dark">(() => currentTheme());
-  const flip = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      /* storage blocked; the choice just won't persist */
-    }
-    setTheme(next);
-  };
-  return (
-    <button type="button" className="theme" onClick={flip} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-      <span className="theme-dot" aria-hidden="true" />
-      {theme === "dark" ? "Light" : "Dark"}
-    </button>
-  );
-}
 
 function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -65,7 +40,7 @@ function Header() {
           </a>
         </nav>
         <div className="top-tools">
-          <ThemeButton />
+          <ThemePicker />
           <button
             type="button"
             className="menu"
@@ -198,13 +173,6 @@ export default function App() {
       <main id="main">
         <section className="intro">
           <Stream>
-            <div className="who">
-              <img src={profile.avatar} alt="" width="48" height="48" className="who-photo" />
-              <p className="kicker">
-                {profile.role} at {profile.company} · {profile.location}
-              </p>
-              <p className="status">{profile.status}</p>
-            </div>
             <h1>
               Vishwajeet
               <br />

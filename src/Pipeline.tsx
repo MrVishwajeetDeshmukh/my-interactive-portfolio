@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
   Each worker handles WORKER_RATE messages a second, split across the
   partitions it owns. Stopping a worker triggers a rebalance: consumption
   pauses briefly and the partitions are handed to whoever is left.
+
+  The simulation is the same in every theme; only the drawing changes
+  (see LOOKS below).
 */
 
 const PARTITIONS = 3;
@@ -30,6 +33,28 @@ type Sim = {
   rebalanceUntil: number;
   owner: number[];
 };
+
+// How each theme draws the boxes, partitions and messages.
+type Look = {
+  node: "rect" | "round" | "shadow" | "bracket" | "bevel" | "blob";
+  lane: "box" | "pill" | "thick" | "dashed" | "inset" | "tube";
+  msg: "square" | "glow" | "slab" | "char" | "envelope" | "bubble";
+  curve: boolean;
+  upper: boolean;
+  font: "mono" | "sans" | "serif";
+};
+
+const LOOKS: Record<string, Look> = {
+  editorial: { node: "rect", lane: "box", msg: "square", curve: false, upper: false, font: "mono" },
+  modern: { node: "round", lane: "pill", msg: "glow", curve: true, upper: false, font: "sans" },
+  swiss: { node: "rect", lane: "thick", msg: "square", curve: false, upper: true, font: "sans" },
+  brutalist: { node: "shadow", lane: "thick", msg: "slab", curve: false, upper: true, font: "serif" },
+  terminal: { node: "bracket", lane: "dashed", msg: "char", curve: false, upper: false, font: "mono" },
+  web1: { node: "bevel", lane: "inset", msg: "envelope", curve: false, upper: false, font: "serif" },
+  funky: { node: "blob", lane: "tube", msg: "bubble", curve: true, upper: false, font: "sans" },
+};
+
+const PASTEL = ["#ffd23f", "#7cf0d0", "#ffb3d9", "#b9a6ff"];
 
 function assign(alive: boolean[]): number[] {
   const up = alive.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
@@ -89,7 +114,7 @@ export default function Pipeline() {
       const prodW = narrow ? 44 : 64;
       const laneX = prodX + prodW + (narrow ? 26 : 48);
       const workerW = narrow ? 50 : 76;
-      const workerX = w - workerW - 2;
+      const workerX = w - workerW - 8;
       const laneEnd = workerX - (narrow ? 30 : 56);
       return { narrow, top, rowY, prodX, prodW, laneX, laneEnd, workerX, workerW };
     };
@@ -155,36 +180,240 @@ export default function Pipeline() {
       const muted = css.getPropertyValue("--ink-2").trim();
       const rule = css.getPropertyValue("--rule").trim();
       const paper = css.getPropertyValue("--paper").trim();
+      const paper2 = css.getPropertyValue("--paper-2").trim();
       const signal = css.getPropertyValue("--signal").trim();
+      const look = LOOKS[document.documentElement.dataset.theme ?? ""] ?? LOOKS.editorial;
       const g = geom();
-      const mono = getComputedStyle(document.body).getPropertyValue("--mono").trim() || "monospace";
+      const family = css.getPropertyValue(`--${look.font}`).trim() || "monospace";
+      const label = (t: string) => (look.upper ? t.toUpperCase() : t);
+      const fontPx = g.narrow ? 10 : look.font === "mono" ? 11 : 12;
+      const baseFont = `${look.upper ? "700 " : ""}${fontPx}px ${family}`;
 
       ctx.clearRect(0, 0, w, h);
-      ctx.font = `${g.narrow ? 10 : 11}px ${mono}`;
+      ctx.font = baseFont;
       ctx.textBaseline = "middle";
+      ctx.lineWidth = 1;
+      ctx.shadowBlur = 0;
+      ctx.setLineDash([]);
+
+      // ----- shape helpers -----
+      const box = (x: number, y: number, bw: number, bh: number, r: number) => {
+        ctx.beginPath();
+        if (r > 0 && ctx.roundRect) ctx.roundRect(x, y, bw, bh, r);
+        else ctx.rect(x, y, bw, bh);
+      };
+
+      const node = (x: number, cy: number, bw: number, text: string, on: boolean) => {
+        const y = cy - 16;
+        const bh = 32;
+        if (!on) {
+          ctx.strokeStyle = muted;
+          ctx.setLineDash([3, 3]);
+          box(x + 0.5, y + 0.5, bw - 1, bh - 1, look.node === "round" || look.node === "blob" ? 12 : 0);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = muted;
+        } else if (look.node === "round") {
+          box(x, y, bw, bh, 12);
+          ctx.fillStyle = signal;
+          ctx.shadowColor = signal;
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = paper;
+        } else if (look.node === "shadow") {
+          ctx.fillStyle = signal;
+          ctx.fillRect(x + 5, y + 5, bw, bh);
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(x, y, bw, bh);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, bw, bh);
+          ctx.lineWidth = 1;
+          ctx.fillStyle = ink;
+        } else if (look.node === "bracket") {
+          ctx.strokeStyle = ink;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+          ctx.setLineDash([]);
+          ctx.fillStyle = ink;
+          text = `[${text}]`;
+        } else if (look.node === "bevel") {
+          ctx.fillStyle = "#c0c0c0";
+          ctx.fillRect(x, y, bw, bh);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x, y, bw, 2);
+          ctx.fillRect(x, y, 2, bh);
+          ctx.fillStyle = "#404040";
+          ctx.fillRect(x, y + bh - 2, bw, 2);
+          ctx.fillRect(x + bw - 2, y, 2, bh);
+          ctx.fillStyle = "#000000";
+        } else if (look.node === "blob") {
+          box(x + 4, y + 4, bw, bh, 16);
+          ctx.fillStyle = ink;
+          ctx.fill();
+          box(x, y, bw, bh, 16);
+          ctx.fillStyle = signal;
+          ctx.fill();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.fillStyle = "#ffffff";
+        } else {
+          ctx.fillStyle = ink;
+          ctx.fillRect(x, y, bw, bh);
+          ctx.fillStyle = paper;
+        }
+        ctx.textAlign = "center";
+        ctx.fillText(label(text), x + bw / 2, cy + 1);
+      };
+
+      const lane = (x: number, cy: number, len: number, p: number) => {
+        const y = cy - 9.5;
+        switch (look.lane) {
+          case "pill":
+            box(x, y, len, 19, 10);
+            ctx.fillStyle = paper2;
+            ctx.fill();
+            ctx.strokeStyle = rule;
+            ctx.stroke();
+            break;
+          case "thick":
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = look.node === "shadow" ? 3 : 2;
+            ctx.strokeRect(x + 1, y, len, 19);
+            ctx.lineWidth = 1;
+            break;
+          case "dashed":
+            ctx.strokeStyle = muted;
+            ctx.setLineDash([2, 4]);
+            ctx.strokeRect(x + 0.5, y, len, 19);
+            ctx.setLineDash([]);
+            break;
+          case "inset":
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(x, y, len, 19);
+            ctx.fillStyle = "#808080";
+            ctx.fillRect(x, y, len, 2);
+            ctx.fillRect(x, y, 2, 19);
+            break;
+          case "tube":
+            box(x, y - 2, len, 23, 12);
+            ctx.fillStyle = PASTEL[p % PASTEL.length];
+            ctx.fill();
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            break;
+          default:
+            ctx.strokeStyle = muted;
+            ctx.strokeRect(x + 0.5, y, len, 19);
+        }
+      };
+
+      // a message waiting in a partition
+      const queued = (x: number, cy: number, over: boolean) => {
+        switch (look.msg) {
+          case "glow":
+          case "bubble":
+            ctx.beginPath();
+            ctx.arc(x + 2.5, cy, 3, 0, Math.PI * 2);
+            ctx.fillStyle = over ? signal : look.msg === "bubble" ? ink : muted;
+            ctx.fill();
+            break;
+          case "char":
+            ctx.fillStyle = over ? signal : ink;
+            ctx.textAlign = "left";
+            ctx.fillText("#", x - 1, cy);
+            break;
+          case "slab":
+            ctx.fillStyle = over ? signal : ink;
+            ctx.fillRect(x, cy - 6, 5, 12);
+            break;
+          case "envelope":
+            ctx.fillStyle = over ? "#ff0000" : "#000080";
+            ctx.fillRect(x, cy - 4, 5, 8);
+            break;
+          default:
+            ctx.fillStyle = over ? signal : ink;
+            ctx.fillRect(x, cy - 5, 5, 10);
+        }
+      };
+
+      // a message moving between boxes
+      const moving = (x: number, y: number, k: number) => {
+        switch (look.msg) {
+          case "glow":
+            ctx.fillStyle = signal;
+            ctx.shadowColor = signal;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            break;
+          case "slab":
+            ctx.fillStyle = signal;
+            ctx.fillRect(x - 6, y - 3, 12, 6);
+            break;
+          case "char":
+            ctx.fillStyle = signal;
+            ctx.textAlign = "center";
+            ctx.fillText("•", x, y);
+            break;
+          case "envelope":
+            ctx.font = `14px ${family}`;
+            ctx.fillStyle = "#0000ee";
+            ctx.textAlign = "center";
+            ctx.fillText("✉", x, y);
+            ctx.font = baseFont;
+            break;
+          case "bubble":
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = PASTEL[k % PASTEL.length];
+            ctx.fill();
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            break;
+          default:
+            ctx.fillStyle = signal;
+            ctx.fillRect(x - 2, y - 2, 4, 4);
+        }
+      };
+
+      const link = (x1: number, y1: number, x2: number, y2: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        if (look.curve) {
+          const mx = (x1 + x2) / 2;
+          ctx.bezierCurveTo(mx, y1, mx, y2, x2, y2);
+        } else ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
 
       // column headings
       ctx.fillStyle = muted;
       ctx.textAlign = "left";
-      ctx.fillText("producer", g.prodX, 14);
-      ctx.fillText(g.narrow ? "topic" : "topic: messages", g.laneX, 14);
+      ctx.fillText(label(look.node === "bracket" ? "$ producer" : "producer"), g.prodX, 14);
+      ctx.fillText(label(g.narrow ? "topic" : "topic: messages"), g.laneX, 14);
       ctx.textAlign = "right";
-      ctx.fillText(g.narrow ? "consumers" : "consumer group", w - 2, 14);
-      ctx.strokeStyle = rule;
-      ctx.lineWidth = 1;
+      ctx.fillText(label(g.narrow ? "consumers" : "consumer group"), w - 2, 14);
+      ctx.strokeStyle = look.lane === "thick" ? ink : rule;
+      ctx.lineWidth = look.lane === "thick" ? 2 : 1;
+      ctx.setLineDash(look.lane === "dashed" ? [2, 4] : []);
       ctx.beginPath();
       ctx.moveTo(0, 28.5);
       ctx.lineTo(w, 28.5);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1;
 
-      // producer
       const py = g.rowY(1);
-      ctx.fillStyle = ink;
-      ctx.fillRect(g.prodX, py - 16, g.prodW, 32);
-      ctx.fillStyle = paper;
-      ctx.textAlign = "center";
-      ctx.fillText("api", g.prodX + g.prodW / 2, py);
-
       const rebalancing = now < s.rebalanceUntil;
       const laneLen = g.laneEnd - g.laneX;
       const slots = Math.floor(laneLen / 7);
@@ -193,64 +422,39 @@ export default function Pipeline() {
         const y = g.rowY(p);
 
         // fan-out line from producer
-        ctx.strokeStyle = rule;
-        ctx.beginPath();
-        ctx.moveTo(g.prodX + g.prodW, py);
-        ctx.lineTo(g.laneX, y);
-        ctx.stroke();
+        ctx.strokeStyle = look.lane === "thick" ? ink : rule;
+        link(g.prodX + g.prodW, py, g.laneX, y);
 
-        // lane
-        ctx.strokeStyle = muted;
-        ctx.strokeRect(g.laneX + 0.5, y - 9.5, laneLen, 19);
+        lane(g.laneX, y, laneLen, p);
         const lag = s.lag[p];
         const shown = Math.min(lag, slots);
-        ctx.fillStyle = lag > slots ? signal : ink;
-        for (let i = 0; i < shown; i++) {
-          ctx.fillRect(g.laneEnd - 5 - i * 7, y - 5, 5, 10);
-        }
+        for (let i = 0; i < shown; i++) queued(g.laneEnd - 5 - i * 7, y, lag > slots);
+
         ctx.fillStyle = muted;
         ctx.textAlign = "left";
-        ctx.fillText(`p${p}`, g.laneX, y - 19);
+        ctx.fillText(label(`p${p}`), g.laneX, y - 19);
         ctx.textAlign = "right";
         ctx.fillStyle = lag > slots ? signal : muted;
-        ctx.fillText(lag ? `lag ${lag}` : "", g.laneEnd, y - 19);
+        ctx.fillText(lag ? label(`lag ${lag}`) : "", g.laneEnd, y - 19);
 
         // ownership line
         const o = s.owner[p];
         if (o >= 0) {
-          const wy = g.rowY(o);
           ctx.strokeStyle = rebalancing ? signal : muted;
           ctx.setLineDash(rebalancing ? [3, 3] : []);
-          ctx.beginPath();
-          ctx.moveTo(g.laneEnd + 1, y);
-          ctx.lineTo(g.workerX, wy);
-          ctx.stroke();
+          link(g.laneEnd + 1, y, g.workerX, g.rowY(o));
           ctx.setLineDash([]);
         }
       }
 
-      // workers
+      node(g.prodX, py, g.prodW, "api", true);
       for (let i = 0; i < WORKERS; i++) {
-        const y = g.rowY(i);
         const up = s.alive[i];
-        if (up) {
-          ctx.fillStyle = ink;
-          ctx.fillRect(g.workerX, y - 16, g.workerW, 32);
-          ctx.fillStyle = paper;
-        } else {
-          ctx.strokeStyle = muted;
-          ctx.setLineDash([3, 3]);
-          ctx.strokeRect(g.workerX + 0.5, y - 15.5, g.workerW - 1, 31);
-          ctx.setLineDash([]);
-          ctx.fillStyle = muted;
-        }
-        ctx.textAlign = "center";
-        ctx.fillText(up ? `w${i + 1}` : `w${i + 1} off`, g.workerX + g.workerW / 2, y);
+        node(g.workerX, g.rowY(i), g.workerW, up ? `w${i + 1}` : `w${i + 1} off`, up);
       }
 
       // messages in flight
-      ctx.fillStyle = signal;
-      for (const f of s.flights) {
+      s.flights.forEach((f, k) => {
         const t = f.dur ? Math.min((now - f.t0) / f.dur, 1) : 1;
         let x: number, y: number;
         if (f.out) {
@@ -271,8 +475,8 @@ export default function Pipeline() {
             y = ly;
           }
         }
-        ctx.fillRect(x - 2, y - 2, 4, 4);
-      }
+        moving(x, y, k);
+      });
     };
 
     resize();
@@ -281,6 +485,10 @@ export default function Pipeline() {
       draw(performance.now());
     });
     ro.observe(wrap);
+
+    // redraw straight away on a theme switch, even while paused off screen
+    const mo = new MutationObserver(() => draw(performance.now()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const io = new IntersectionObserver(([entry]) => {
       const was = visible;
@@ -296,6 +504,7 @@ export default function Pipeline() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      mo.disconnect();
       io.disconnect();
     };
   }, []);

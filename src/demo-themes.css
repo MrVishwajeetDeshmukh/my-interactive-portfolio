@@ -1,0 +1,181 @@
+/* ================================================================
+   The "Try it" Kafka demo, per theme. The canvas drawing changes in
+   Pipeline.tsx; this file restyles its frame, buttons and counters.
+   ================================================================ */
+
+/* ---------- Modern: a glassy card with pill buttons ---------- */
+
+[data-theme="modern"] .pipeline {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  padding: 20px 20px 16px;
+}
+[data-theme="modern"] .pipeline .chip[aria-pressed="true"] {
+  background: var(--signal);
+  color: var(--paper);
+  border-color: var(--signal);
+}
+[data-theme="modern"] .pipeline-stats dd {
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
+/* ---------- Swiss: framed in black, red counters ---------- */
+
+[data-theme="swiss"] .pipeline {
+  border-top: 6px solid var(--ink);
+  padding-top: 14px;
+}
+[data-theme="swiss"] .pipeline .chip {
+  border: 2px solid var(--ink);
+  font-family: var(--sans);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-theme="swiss"] .pipeline .chip:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+[data-theme="swiss"] .pipeline-stats dd {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 40px;
+  color: var(--signal);
+  letter-spacing: -0.04em;
+}
+[data-theme="swiss"] .pipeline-stats dt {
+  text-transform: uppercase;
+}
+
+/* ---------- Brutalist: big sticker counters, shoved buttons ---------- */
+
+[data-theme="brutalist"] .pipeline .chip {
+  font-family: var(--serif);
+  font-size: 16px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+}
+[data-theme="brutalist"] .pipeline .chip:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+[data-theme="brutalist"] .pipeline .chip[aria-pressed="true"] {
+  background: var(--signal);
+  color: #000000;
+}
+[data-theme="brutalist"] .pipeline-stats > div {
+  background: var(--signal);
+  color: #000000;
+  padding: 6px 12px;
+  border: 3px solid #000000;
+  rotate: -2deg;
+}
+[data-theme="brutalist"] .pipeline-stats > div + div {
+  rotate: 2deg;
+}
+[data-theme="brutalist"] .pipeline-stats :is(dt, dd) {
+  color: #000000;
+}
+[data-theme="brutalist"] .pipeline-stats dd {
+  font-family: var(--serif);
+  font-size: 34px;
+}
+
+/* ---------- Terminal: buttons are commands, counters are output ---------- */
+
+[data-theme="terminal"] .pipeline .chip {
+  border-style: dashed;
+  background: transparent;
+}
+[data-theme="terminal"] .pipeline .chip::before {
+  content: "$ ";
+  color: var(--signal);
+}
+[data-theme="terminal"] .pipeline .chip:hover {
+  background: var(--ink);
+  color: var(--paper);
+  text-shadow: none;
+}
+[data-theme="terminal"] .pipeline-stats dt::after {
+  content: ":";
+}
+[data-theme="terminal"] .pipeline figcaption::before {
+  content: "> ";
+  color: var(--signal);
+}
+
+/* ---------- Web 1.0: a grey window with a title bar ---------- */
+
+[data-theme="web1"] .pipeline {
+  background: #c0c0c0;
+  border: 2px outset #ffffff;
+  padding: 26px 8px 8px;
+  position: relative;
+}
+[data-theme="web1"] .pipeline::before {
+  content: "kafka_demo.exe";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  height: 20px;
+  padding: 0 6px;
+  font: 700 13px/20px var(--sans);
+  color: #ffffff;
+  background: linear-gradient(90deg, #000080, #1084d0);
+}
+[data-theme="web1"] .pipeline-canvas {
+  background: #ffffff;
+  border: 2px inset #ffffff;
+}
+[data-theme="web1"] .pipeline-stats > div {
+  background: #000000;
+  border: 2px inset #ffffff;
+  padding: 2px 8px;
+}
+[data-theme="web1"] .pipeline-stats dt {
+  color: #c0c0c0;
+}
+[data-theme="web1"] .pipeline-stats dd {
+  font-family: "Courier New", monospace;
+  color: #00ff00;
+}
+
+/* ---------- Funky: pastel card, candy buttons, bubble counters ---------- */
+
+[data-theme="funky"] .pipeline {
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  padding: 18px;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+[data-theme="funky"] .pipeline .chip:nth-child(4n + 1) { background: #ffd23f; }
+[data-theme="funky"] .pipeline .chip:nth-child(4n + 2) { background: #7cf0d0; }
+[data-theme="funky"] .pipeline .chip:nth-child(4n + 3) { background: #ffb3d9; }
+[data-theme="funky"] .pipeline .chip:nth-child(4n + 4) { background: #b9a6ff; }
+[data-theme="funky"] .pipeline .chip {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+[data-theme="funky"] .pipeline .chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+[data-theme="funky"] .pipeline-stats > div {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #ffd23f;
+}
+[data-theme="funky"] .pipeline-stats > div + div {
+  background: #7cf0d0;
+}
+[data-theme="funky"] .pipeline-stats dd {
+  font-weight: 800;
+  font-family: var(--sans);
+}

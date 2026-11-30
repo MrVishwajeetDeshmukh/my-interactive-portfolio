@@ -187,13 +187,6 @@ a:hover {
 .menu:hover {
   border-color: var(--ink);
 }
-.theme-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
-  border: 1px solid var(--ink);
-}
 .mobile-nav {
   display: flex;
   flex-direction: column;
@@ -699,10 +692,16 @@ h3 {
 }
 .stream {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
   height: 100%;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+body {
+  overflow-x: clip;
 }
 .stream-readout {
   display: flex;
@@ -878,70 +877,278 @@ h3 {
   }
 }
 
-.who {
-  display: inline-grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 12px;
-  margin-bottom: 20px;
-  padding: 6px 18px 6px 6px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-}
-.who-photo {
-  grid-row: span 2;
-}
-.who .kicker {
-  margin: 0;
-}
-.who-photo {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 500 12px var(--mono);
-  color: var(--ink);
-}
-.status::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2f9e5b;
-  box-shadow: 0 0 0 0 rgb(47 158 91 / 0.5);
-  animation: status-ping 2.4s ease-out infinite;
-}
-@keyframes status-ping {
-  0% {
-    box-shadow: 0 0 0 0 rgb(47 158 91 / 0.5);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 7px rgb(47 158 91 / 0);
-  }
-}
+
 .lede em {
   font-style: normal;
   color: var(--signal);
 }
-@media (max-width: 559px) {
-  .who {
-    border-radius: 18px;
-    padding: 8px 14px 8px 8px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .status::before {
-    animation: none;
-  }
   .card {
     transition: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .stream {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* ---------- wide screens: let the content use the width ---------- */
+
+@media (min-width: 1440px) {
+  :root {
+    --gutter: 56px;
+    --max: 1760px;
+  }
+  h1 {
+    font-size: clamp(9rem, 9.5vw, 12rem);
+  }
+  .lede {
+    font-size: 24px;
+    max-width: 40em;
+  }
+  .section,
+  .demo {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 48px;
+  }
+  .job-points {
+    max-width: none;
+    columns: 2;
+    column-gap: 56px;
+  }
+  .job-points li {
+    break-inside: avoid;
+  }
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stack tbody {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 48px;
+  }
+  .stack tr {
+    display: block;
+    padding: 14px 0 18px;
+    border-top: 1px solid var(--rule);
+  }
+  .stack th,
+  .stack td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  #education .section-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 72px;
+    align-items: start;
+  }
+  #education .edu {
+    grid-row: 1 / span 2;
+  }
+  #education .sub {
+    margin-top: 0;
+  }
+  #contact .section-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 72px;
+    align-items: end;
+  }
+  .contact-mail {
+    font-size: clamp(2.4rem, 2.6vw, 3.4rem);
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  #contact .links {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+    max-width: none;
+  }
+}
+
+/* ---------- every block: staggered entrance ---------- */
+
+.reveal:not(.in)
+  :is(
+    .job-head,
+    .job-points > li,
+    .cards > li,
+    .stack tr,
+    .edu > li,
+    .sub,
+    .certs > li,
+    .contact-lead,
+    .contact-mail,
+    .contact-row > *,
+    .links > li
+  ) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.reveal.in
+  :is(
+    .job-head,
+    .job-points > li,
+    .cards > li,
+    .stack tr,
+    .edu > li,
+    .sub,
+    .certs > li,
+    .contact-lead,
+    .contact-mail,
+    .contact-row > *,
+    .links > li
+  ) {
+  animation: rise 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--k, 0) * 70ms + 60ms);
+}
+.reveal.in :is(li, tr, .contact-row > *):nth-child(2) { --k: 1; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(3) { --k: 2; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(4) { --k: 3; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(5) { --k: 4; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(6) { --k: 5; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(7) { --k: 6; }
+.reveal.in :is(li, tr, .contact-row > *):nth-child(n + 8) { --k: 7; }
+.reveal.in .contact-mail { --k: 1; }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* the wrapper itself only fades; the children do the moving */
+.reveal {
+  transform: none;
+}
+
+/* section labels: stick beside their section and draw a line once it's in view */
+.section-label {
+  position: relative;
+}
+.section-label::after {
+  content: "";
+  display: block;
+  width: 0;
+  height: 2px;
+  margin-top: 10px;
+  background: var(--signal);
+  transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
+}
+.section:has(.reveal.in) .section-label::after,
+.demo .section-label::after {
+  width: 36px;
+}
+@media (min-width: 900px) {
+  .section .section-label {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+  }
+}
+
+/* ---------- every block: hover ---------- */
+
+.facts li {
+  cursor: default;
+}
+.facts-value {
+  transition: color 0.2s;
+}
+.facts li:hover .facts-value {
+  color: var(--signal);
+}
+.job-points li {
+  transition:
+    padding-left 0.25s ease,
+    background-color 0.25s ease;
+}
+.job-points li::before {
+  transition: color 0.25s ease;
+}
+@media (hover: hover) {
+  .job-points li:hover {
+    padding-left: 34px;
+  }
+  .job-points li:hover::before {
+    color: var(--signal);
+  }
+  .stack tr {
+    transition: background-color 0.25s ease;
+  }
+  .stack tr:hover th {
+    color: var(--signal);
+  }
+  .edu li,
+  .certs li,
+  .links li {
+    transition: transform 0.25s ease;
+  }
+  .edu li:hover,
+  .certs li:hover,
+  .links li:hover {
+    transform: translateX(6px);
+  }
+  .links li:hover span {
+    color: var(--signal);
+  }
+}
+.contact-mail a {
+  text-decoration: none;
+  background: linear-gradient(var(--signal), var(--signal)) 0 100% / 0 3px no-repeat;
+  padding-bottom: 4px;
+  transition: background-size 0.4s ease;
+  box-shadow: inset 0 -3px 0 var(--rule);
+}
+.contact-mail a:hover,
+.contact-mail a:focus-visible {
+  background-size: 100% 3px;
+}
+
+/* scroll progress along the header's bottom edge */
+@supports (animation-timeline: scroll()) {
+  .top::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--signal);
+    transform-origin: 0 50%;
+    animation: progress linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal :is(.job-head, .job-points > li, .cards > li, .stack tr, .edu > li, .sub, .certs > li, .contact-lead, .contact-mail, .contact-row > *, .links > li) {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+  .section-label::after {
+    transition: none;
+  }
+  .top::after {
+    display: none;
   }
 }
